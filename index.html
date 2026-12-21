@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#12120f" />
+  <title>Productos AP — Vendedor</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #12120f;
+      --surface: #1e1e19;
+      --border: #33332b;
+      --text: #f3f0e8;
+      --muted: #a6a194;
+      --online: #22c55e;
+      --offline: #e88a2e;
+      --danger: #ef4444;
+      --pill-active-bg: #f3f0e8;
+      --pill-active-fg: #12120f;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.15rem; margin: 0; font-weight: 700; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-fg);
+      border-color: var(--pill-active-bg);
+      font-weight: 600;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .net-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      padding: 6px 8px;
+      color: var(--online);
+    }
+    .net-badge.offline { color: var(--offline); }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select {
+      background: #141410;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      flex: 1;
+      min-width: 120px;
+    }
+    button.primary {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-fg);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #2a2a23;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+    .hint { color: var(--muted); font-size: 0.82rem; margin-top: 6px; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .item:last-child { border-bottom: none; }
+    .id-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      background: #141410;
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--offline);
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #26261f;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      display: none;
+      z-index: 999;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      width: 100%;
+      max-width: 420px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 id="appTitle">Productos AP</h1>
+      <button id="installBtn" class="pill" style="display:none;">Instalar app</button>
+    </header>
+
+    <div class="tabs" id="tabs">
+      <button class="pill active" data-cat="Pieza">Pieza</button>
+      <button class="pill" data-cat="Granel">Granel</button>
+      <button class="pill" data-cat="Palomitas">Palomitas</button>
+      <button class="pill" data-cat="Ventas">Ventas</button>
+    </div>
+
+    <div class="status-bar">
+      <button id="netToggleBtn" class="net-badge" title="Toca para alternar entre modo En línea y Modo offline">
+        <span class="dot"></span>
+        <span id="netLabel">En línea</span>
+      </button>
+      <button id="pendingBtn" class="pill">Pendientes (<span id="pendingCount">0</span>)</button>
+      <button id="syncNowBtn" class="pill">Sincronizar ahora</button>
+      <button id="deviceBtn" class="pill">Dispositivo: <strong id="deviceLabel">DCYM</strong></button>
+      <button id="localBtn" class="pill">Local: <strong id="localLabel">Productos AP</strong></button>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <input id="productInput" type="text" placeholder="Nombre del producto o dictado por voz..." />
+        <button id="voiceBtn" class="secondary" title="Agregar por voz (requiere internet)">🎤 Voz</button>
+      </div>
+      <div class="row">
+        <input id="qtyInput" type="number" min="1" value="1" placeholder="Piezas" style="max-width:110px;" />
+        <input id="priceInput" type="number" min="0" step="0.5" placeholder="Precio ($)" style="max-width:130px;" />
+        <button id="addSaleBtn" class="primary">Registrar</button>
+      </div>
+      <div class="hint" id="modeHint">
+        En modo <strong>En línea</strong> puedes usar el micrófono y sincronizar en tiempo real. En <strong>Modo offline</strong> las ventas se guardan en Pendientes con su ID único por dispositivo.
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong id="listTitle">Movimientos recientes</strong>
+        <span class="hint" style="margin:0;" id="syncStatusText">Listo</span>
+      </div>
+      <div id="recordsList"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal">
+      <h3 style="margin-top:0;">Configuración del dispositivo</h3>
+      <div style="margin-bottom:10px;">
+        <label class="hint">ID de dispositivo (ej: DCYM, TEL, TAB)</label>
+        <input id="cfgDevice" type="text" maxlength="10" style="width:100%; margin-top:4px;" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="hint">Nombre del local</label>
+        <input id="cfgLocal" type="text" style="width:100%; margin-top:4px;" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="hint">Enlace directo a la base de datos (Google Apps Script / Firebase)</label>
+        <input id="cfgDbUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%; margin-top:4px;" />
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="secondary" id="cfgCancel">Cancelar</button>
+        <button class="primary" id="cfgSave">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_DB_URL = "";
+
+    const STORE = {
+      DEVICE: "ap_device_id",
+      LOCAL: "ap_local_name",
+      DB_URL: "ap_db_url",
+      SEQ: "ap_sale_seq",
+      FORCE_OFFLINE: "ap_force_offline",
+      RECORDS: "ap_records_v1"
+    };
+
+    const state = {
+      category: "Pieza",
+      deviceId: localStorage.getItem(STORE.DEVICE) || "DCYM",
+      localName: localStorage.getItem(STORE.LOCAL) || "Productos AP",
+      dbUrl: localStorage.getItem(STORE.DB_URL) || DEFAULT_DB_URL,
+      forceOffline: localStorage.getItem(STORE.FORCE_OFFLINE) === "1",
+      records: JSON.parse(localStorage.getItem(STORE.RECORDS) || "[]"),
+      seq: parseInt(localStorage.getItem(STORE.SEQ) || "100", 10),
+      syncing: false
+    };
+
+    const netToggleBtn = document.getElementById("netToggleBtn");
+    const netLabel = document.getElementById("netLabel");
+    const pendingCount = document.getElementById("pendingCount");
+    const deviceLabel = document.getElementById("deviceLabel");
+    const localLabel = document.getElementById("localLabel");
+    const appTitle = document.getElementById("appTitle");
+    const recordsList = document.getElementById("recordsList");
+    const syncStatusText = document.getElementById("syncStatusText");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { toastEl.style.display = "none"; }, 2800);
+    }
+
+    function isOnlineEffective() {
+      return navigator.onLine && !state.forceOffline;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORE.DEVICE, state.deviceId);
+      localStorage.setItem(STORE.LOCAL, state.localName);
+      localStorage.setItem(STORE.DB_URL, state.dbUrl);
+      localStorage.setItem(STORE.SEQ, String(state.seq));
+      localStorage.setItem(STORE.FORCE_OFFLINE, state.forceOffline ? "1" : "0");
+      localStorage.setItem(STORE.RECORDS, JSON.stringify(state.records));
+    }
+
+    function nextUniqueId() {
+      state.seq += 1;
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+      return `${state.deviceId}-${state.seq}-${stamp}`;
+    }
+
+    function render() {
+      const online = isOnlineEffective();
+      netToggleBtn.classList.toggle("offline", !online);
+      netLabel.textContent = online ? "En línea" : "Modo offline";
+      deviceLabel.textContent = state.deviceId;
+      localLabel.textContent = state.localName;
+      appTitle.textContent = state.localName;
+
+      const pending = state.records.filter(r => r.pending);
+      pendingCount.textContent = pending.length;
+
+      const visible = state.category === "Ventas"
+        ? state.records
+        : state.records.filter(r => r.category === state.category);
+
+      if (!visible.length) {
+        recordsList.innerHTML = `<div class="hint">No hay movimientos registrados en ${state.category}.</div>`;
+        return;
+      }
+
+      recordsList.innerHTML = visible.slice().reverse().map(r => `
+        <div class="item">
+          <div>
+            <div><strong>${escapeHtml(r.product)}</strong> × ${r.qty} ${r.price ? `($${Number(r.price).toFixed(2)})` : ""}</div>
+            <div class="hint" style="margin:2px 0 0;">
+              <span class="id-tag">${r.id}</span> · ${r.date} ${r.time} · ${r.category}
+            </div>
+          </div>
+          <span class="pill" style="font-size:0.75rem; padding:4px 8px; color:${r.pending ? 'var(--offline)' : 'var(--online)'};">
+            ${r.pending ? "Pendiente" : "Sincronizado"}
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function addRecord() {
+      const product = document.getElementById("productInput").value.trim();
+      const qty = Math.max(1, parseInt(document.getElementById("qtyInput").value || "1", 10));
+      const price = parseFloat(document.getElementById("priceInput").value || "0");
+      if (!product) return showToast("Escribe o dicta el producto.");
+
+      const now = new Date();
+      const rec = {
+        id: nextUniqueId(),
+        device: state.deviceId,
+        local: state.localName,
+        category: state.category === "Ventas" ? "Pieza" : state.category,
+        product,
+        qty,
+        price: isNaN(price) ? 0 : price,
+        date: now.toLocaleDateString("es-MX"),
+        time: now.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        timestamp: now.toISOString(),
+        pending: true
+      };
+
+      state.records.push(rec);
+      saveState();
+      document.getElementById("productInput").value = "";
+      document.getElementById("qtyInput").value = "1";
+      render();
+
+      if (isOnlineEffective()) {
+        syncPending(true);
+      } else {
+        showToast(`Guardado en Pendientes (${rec.id})`);
+      }
+    }
+
+    async function syncPending(silent = false) {
+      const pending = state.records.filter(r => r.pending);
+      if (!isOnlineEffective()) {
+        if (!silent) showToast("Estás en Modo offline. Conéctate para sincronizar.");
+        return;
+      }
+      if (!pending.length) {
+        if (!silent) showToast("No hay movimientos pendientes.");
+        return;
+      }
+      if (!state.dbUrl) {
+        if (!silent) showToast("Configura el enlace de tu base de datos en Dispositivo.");
+        syncStatusText.textContent = "Sin enlace BD";
+        return;
+      }
+      if (state.syncing) return;
+      state.syncing = true;
+      syncStatusText.textContent = "Sincronizando...";
+
+      try {
+        const res = await fetch(state.dbUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            local: state.localName,
+            device: state.deviceId,
+            items: pending
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const ids = new Set(pending.map(p => p.id));
+        state.records.forEach(r => { if (ids.has(r.id)) r.pending = false; });
+        saveState();
+        syncStatusText.textContent = "Sincronizado";
+        showToast(`Sincronizados ${pending.length} movimientos.`);
+      } catch (err) {
+        syncStatusText.textContent = "Error al sincronizar";
+        if (!silent) showToast("No se pudo conectar con la BD. Quedan en Pendientes.");
+      } finally {
+        state.syncing = false;
+        render();
+      }
+    }
+
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll("#tabs .pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.category = btn.dataset.cat;
+      render();
+    });
+
+    netToggleBtn.addEventListener("click", () => {
+      if (!navigator.onLine) {
+        showToast("El teléfono no tiene internet ahora mismo.");
+        return;
+      }
+      state.forceOffline = !state.forceOffline;
+      saveState();
+      render();
+      if (isOnlineEffective()) {
+        showToast("Modo En línea activado.");
+        syncPending(true);
+      } else {
+        showToast("Modo offline activado. Todo se guarda en Pendientes.");
+      }
+    });
+
+    document.getElementById("syncNowBtn").addEventListener("click", () => syncPending(false));
+    document.getElementById("pendingBtn").addEventListener("click", () => {
+      const count = state.records.filter(r => r.pending).length;
+      showToast(count ? `Tienes ${count} movimientos por enviar.` : "Todo está sincronizado.");
+    });
+    document.getElementById("addSaleBtn").addEventListener("click", addRecord);
+
+    document.getElementById("voiceBtn").addEventListener("click", () => {
+      if (!isOnlineEffective()) {
+        showToast("El dictado por voz requiere conexión (En línea).");
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast("Tu navegador no soporta reconocimiento de voz.");
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "es-MX";
+      rec.onresult = (ev) => {
+        const text = ev.results[0][0].transcript;
+        document.getElementById("productInput").value = text;
+        showToast("Capturado: " + text);
+      };
+      rec.onerror = () => showToast("Error con el micrófono o conexión.");
+      rec.start();
+    });
+
+    const modal = document.getElementById("configModal");
+    function openConfig() {
+      document.getElementById("cfgDevice").value = state.deviceId;
+      document.getElementById("cfgLocal").value = state.localName;
+      document.getElementById("cfgDbUrl").value = state.dbUrl;
+      modal.style.display = "flex";
+    }
+    document.getElementById("deviceBtn").addEventListener("click", openConfig);
+    document.getElementById("localBtn").addEventListener("click", openConfig);
+    document.getElementById("cfgCancel").addEventListener("click", () => modal.style.display = "none");
+    document.getElementById("cfgSave").addEventListener("click", () => {
+      state.deviceId = (document.getElementById("cfgDevice").value.trim() || "DCYM").toUpperCase();
+      state.localName = document.getElementById("cfgLocal").value.trim() || "Productos AP";
+      state.dbUrl = document.getElementById("cfgDbUrl").value.trim();
+      saveState();
+      modal.style.display = "none";
+      render();
+      showToast("Configuración guardada.");
+    });
+
+    window.addEventListener("online", () => { render(); syncPending(true); });
+    window.addEventListener("offline", () => { render(); showToast("Sin internet: modo offline automático."); });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(console.error);
+      });
+    }
+
+    let deferredPrompt;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = "inline-flex";
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    });
+
+    render();
+  </script>
+</body>
+</html>
